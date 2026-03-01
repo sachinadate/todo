@@ -1,0 +1,79 @@
+package services
+
+import (
+	"errors"
+	"sort"
+	"time"
+	"todo-app/models"
+)
+
+type TodoService struct {
+	todos  []models.Todo
+	nextID int
+}
+
+func NewTodoService() *TodoService {
+	return &TodoService{
+		todos:  []models.Todo{},
+		nextID: 1,
+	}
+}
+
+func (s *TodoService) Create(task string, dueDate time.Time) models.Todo {
+	todo := models.Todo{
+		ID:        s.nextID,
+		Task:      task,
+		DueDate:   dueDate,
+		Completed: false,
+	}
+	s.todos = append(s.todos, todo)
+	s.nextID++
+	return todo
+}
+
+func (s *TodoService) GetByID(id int) (models.Todo, error) {
+	for _, t := range s.todos {
+		if t.ID == id {
+			return t, nil
+		}
+	}
+	return models.Todo{}, errors.New("todo not found")
+}
+
+func (s *TodoService) List(includeCompleted bool) []models.Todo {
+	var result []models.Todo
+
+	for _, t := range s.todos {
+		if includeCompleted || !t.Completed {
+			result = append(result, t)
+		}
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].DueDate.Before(result[j].DueDate)
+	})
+
+	return result
+}
+
+func (s *TodoService) Update(id int, task string, dueDate time.Time, completed bool) (models.Todo, error) {
+	for i, t := range s.todos {
+		if t.ID == id {
+			s.todos[i].Task = task
+			s.todos[i].DueDate = dueDate
+			s.todos[i].Completed = completed
+			return s.todos[i], nil
+		}
+	}
+	return models.Todo{}, errors.New("todo not found")
+}
+
+func (s *TodoService) Delete(id int) error {
+	for i, t := range s.todos {
+		if t.ID == id {
+			s.todos = append(s.todos[:i], s.todos[i+1:]...)
+			return nil
+		}
+	}
+	return errors.New("todo not found")
+}
